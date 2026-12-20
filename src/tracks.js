@@ -1,8 +1,13 @@
-/* public/ 下的静态资源一律用 BASE_URL 拼，子路径部署（vite build --base=/xxx/）
-   时才会自动带上前缀，而不是跑到域名根。 */
-const asset = (path) => `${import.meta.env.BASE_URL}${path}`;
-
-
+const GITHUB_USER = "sunwukongbutcode";
+const GITHUB_REPO = "musicamllpage";
+const GITHUB_REF  = "main";
+const CDN_BASE = `https://cdn.jsdelivr.net/gh/${GITHUB_USER}/${GITHUB_REPO}@${GITHUB_REF}/public/`;
+const asset = (path) =>  
+import.meta.env.PROD
+    
+? `${CDN_BASE}${path}`
+    
+: `${import.meta.env.BASE_URL}${path}`;
 
 /* 六首电子音乐的曲目数据 + 文案 */
 export const TRACKS = [
