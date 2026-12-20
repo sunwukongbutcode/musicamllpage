@@ -1,33 +1,56 @@
-name: Build & Deploy to Codeberg Pages
+name: Build & Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+# GitHub Pages 部署必需的权限
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 防止并发部署互相覆盖
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: codeberg-medium
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'npm'
-          
+
       - name: Install
         run: npm ci
-        
+
       - name: Build Vite
         # 使用相对路径 "./" 可以同时兼容自定义域名和默认的长域名
         # 如果以后遇到前端路由刷新 404，可以改成 --base="/"
         run: npx vite build --base="./"
-        
-      - name: Deploy
-        uses: https://codeberg.org/git-pages/action@v2
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          site: https://musicshow.xftyhn.cc.cd/   # 你的自定义域名
-          server: codeberg.page                   # 自定义域名必须带上这一行
-          token: ${{ forge.token }}
-          source: ./dist                          # Vite 默认构建输出目录
+          path: ./dist          # Vite 默认构建输出目录
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
